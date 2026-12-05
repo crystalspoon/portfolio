@@ -43,7 +43,7 @@ a{color:#222222}a:hover{color:#6B6B6B}
 .phone .scr{width:100%;height:100%;border-radius:24px;overflow:hidden;position:relative}
 
 /* miniatura do Stream Deck */
-.sd{background:#F3F3F5;font-family:system-ui,"Segoe UI",sans-serif;color:#1c1c1e;padding:26px 10px 10px;display:flex;flex-direction:column;gap:8px;height:100%}
+.sd{background:#F3F3F5;font-family:system-ui,"Segoe UI",sans-serif;color:#1c1c1e;padding:24px 10px 10px;display:flex;flex-direction:column;gap:6px;height:100%}
 .sd-top{display:flex;align-items:center;gap:6px;background:#fff;border-radius:12px;padding:7px 9px;font-size:9px;font-weight:600;box-shadow:0 4px 12px rgba(20,20,30,.06)}
 .sd-top i{width:6px;height:6px;border-radius:50%;background:#34a86b;box-shadow:0 0 0 3px rgba(52,168,107,.16)}
 .sd-top span{margin-left:auto;color:#8e8e93;font-weight:400}
@@ -59,7 +59,12 @@ a{color:#222222}a:hover{color:#6B6B6B}
 .sd-meter{height:5px;border-radius:9px;background:#eeeef1;overflow:hidden}
 .sd-meter i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#9ad9b6,#34a86b 55%,#e8b44f 80%,#e0475b);animation:lvl 1.8s ease-in-out infinite}
 @keyframes lvl{0%,100%{width:30%}20%{width:62%}45%{width:44%}70%{width:71%}}
-.sd-big{font-size:20px;font-weight:300;letter-spacing:-.5px;margin:2px 0 6px}
+.sd-big{font-size:18px;font-weight:300;letter-spacing:-.5px;margin:2px 0 4px}
+.sd-sel{font-size:8px;background:#f3f3f5;border-radius:7px;padding:4px 18px 4px 6px;margin-bottom:2px;position:relative}
+.sd-sel::after{content:"";position:absolute;right:7px;top:50%;width:4px;height:4px;border:solid #8e8e93;border-width:0 1.2px 1.2px 0;transform:translateY(-70%) rotate(45deg)}
+.sd-k.fx::before{background:rgba(52,168,107,.18)}
+.sd-fx .sd-k{aspect-ratio:auto;height:30px;padding-left:24px;align-items:center}
+.sd-fx .sd-k::before{top:50%;transform:translateY(-50%)}
 
 /* telas do GaleraTalkapp (as mesmas do portfólio, no visual atual e animadas) */
 .gm-desk{font-size:1cqw}.gm-phone{font-size:4cqw} /* o texto solto segue o tamanho da tela (senão a linha fica alta e o nome desce) */
@@ -166,28 +171,27 @@ a{color:#222222}a:hover{color:#6B6B6B}
 <!-- STREAM DECK -->
 <article class="card rv" id="stream-deck">
 <div class="stage">
-<div class="phone lift" role="img" aria-label="Tela do Stream Deck no celular: cenas em botões, a cena Jogo ao vivo e o medidor do microfone">
+<div class="phone lift" role="img" aria-label="Tela do Stream Deck no celular: o microfone em cima, as cenas em botões com a cena Jogo ao vivo e os botões de efeitos sonoros">
 <div class="bez"><div class="scr"><div class="sd">
 <div class="sd-top"><i></i>Stream Deck<span>OBS</span></div>
+<div class="sd-box"><b>Microfone</b><div class="sd-sel">Fifine K669</div><div class="sd-big">-14.2 dB</div><div class="sd-meter"><i></i></div></div>
 <div class="sd-box"><b>Mudar tela</b><div class="sd-grid">
 <div class="sd-k">Começando</div><div class="sd-k on">Jogo</div><div class="sd-k">Câmera</div><div class="sd-k">Intervalo</div>
 </div></div>
-<div class="sd-box"><b>Microfone</b><div class="sd-big">-14.2 dB</div><div class="sd-meter"><i></i></div></div>
-<div class="sd-box"><div class="sd-grid"><div class="sd-k">Mic ligado</div><div class="sd-k">Anti‑ruído</div></div></div>
+<div class="sd-box sd-fx"><b>Efeitos sonoros</b><div class="sd-grid"><div class="sd-k fx">Palmas</div><div class="sd-k">Risada</div></div></div>
 </div></div></div>
 </div>
 </div>
 <div style="display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
 <h3>Stream Deck</h3>
-<span class="tag">Android · Computador</span>
+<span class="tag">Android</span>
 </div>
-<p>Painel de botões para a live no OBS, StreamElements e Streamlabs: troca de tela com um toque, confere o microfone e remove o ruído.</p>
+<p>Painel de botões para a live no OBS, StreamElements e Streamlabs: troca de tela com um toque, escolhe e confere o microfone, remove o ruído e toca efeitos sonoros na live.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
 <a href="StreamDeck_v1.6.apk" download class="btn btn-dark" style="display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 22px;border-radius:999px;background:#222222;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar para Android</a>
-<a href="stream-deck.html" class="btn btn-line" style="display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid #222222;text-decoration:none;font-size:14px;font-weight:600">Usar no computador <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
 </div>
-<span class="note">APK v1.6 · 398 KB · Android 8 ou mais novo. No celular, conecte lendo o QR code do OBS ou do botão “Conectar celular” no PC — ou deixe o app achar o PC sozinho na rede Wi‑Fi. Dá para trocar o microfone e tocar efeitos sonoros direto pelo deck. Ainda está na 1.2? Desinstale ela uma vez antes de instalar esta. No computador, abre direto no navegador ou como dock no OBS.</span>
+<span class="note">APK v1.6 · 398 KB · Android 8 ou mais novo. No celular, conecte lendo o QR code do OBS — ou deixe o app achar o PC sozinho na rede Wi‑Fi. Dá para trocar o microfone e tocar efeitos sonoros direto pelo deck. Ainda está na 1.2? Desinstale ela uma vez antes de instalar esta.</span>
 </div>
 </article>
 
@@ -271,7 +275,7 @@ a{color:#222222}a:hover{color:#6B6B6B}
 <li>Toque em <b>Baixar para Android</b> no celular e espere o download terminar.</li>
 <li>Abra o arquivo baixado. Se o Android avisar, toque em <b>Configurações</b> e permita instalar deste navegador.</li>
 <li>Toque em <b>Instalar</b>. O app aparece na tela inicial.</li>
-<li>No Stream Deck: deixe o celular no mesmo Wi‑Fi do PC. O app procura o PC sozinho; depois é só colocar a senha do OBS (ou o token do Streamlabs).</li>
+<li>No Stream Deck: deixe o celular no mesmo Wi‑Fi do PC e toque em <b>Ler QR code</b>. Aponte para o QR do OBS (Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão). Sem QR, o app também procura o PC sozinho.</li>
 </ol>
 </div>
 </section>
