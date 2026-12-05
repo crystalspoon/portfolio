@@ -99,6 +99,7 @@
   </select>
   <input id="host" placeholder="host" value="localhost" style="width:120px" title="Endereço do OBS">
   <input id="port" placeholder="porta" value="4455" style="width:70px" title="Porta do WebSocket">
+  <button id="btnFind" style="display:none" title="Procurar o PC com o OBS ou o Streamlabs na rede Wi‑Fi">Procurar PC</button>
   <input id="pass" type="password" placeholder="senha do WebSocket" style="width:170px">
   <button class="pri" id="btnConn">Conectar</button>
   <label class="inline"><input type="checkbox" id="auto" checked> reconectar sozinho</label>
@@ -202,6 +203,7 @@ const LS='streamdeck.obs.v1';
 let saved={}; try{ saved=JSON.parse(localStorage.getItem(LS)||'{}'); }catch(e){}
 /* no celular o OBS/Streamlabs está em outro aparelho (o PC): pede o IP em vez de "localhost" */
 const isPhone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const hasBridge=!!window.DeckBridge; // só existe dentro do app Android
 if(isPhone){ $('host').value=''; $('host').placeholder='IP do PC (ex.: 192.168.0.10)'; $('host').style.width='190px'; }
 if(saved.host)$('host').value=saved.host; if(saved.port)$('port').value=saved.port;
 if(saved.pass)$('pass').value=saved.pass; if(saved.auto===false)$('auto').checked=false;
@@ -251,7 +253,7 @@ function connect(){
         d.authentication=await sha256b64(await sha256b64($('pass').value+salt)+challenge);
       }
       ws.send(JSON.stringify({op:1,d}));
-    }else if(msg.op===2){ state.ok=true; setStatus('on','Conectado ao OBS '+(msg.d.negotiatedRpcVersion?'(WebSocket v5)':'')); log('Conectado.','ok'); loadAll(); }
+    }else if(msg.op===2){ state.ok=true; state.fails=0; setStatus('on','Conectado ao OBS '+(msg.d.negotiatedRpcVersion?'(WebSocket v5)':'')); log('Conectado.','ok'); loadAll(); }
     else if(msg.op===7){ const p=state.pending.get(msg.d.requestId); if(p){state.pending.delete(msg.d.requestId);
         msg.d.requestStatus.result?p.res(msg.d.responseData||{}):p.rej(new Error(msg.d.requestStatus.comment||('código '+msg.d.requestStatus.code)));} }
     else if(msg.op===5) onEvent(msg.d.eventType,msg.d.eventData||{});
@@ -260,7 +262,7 @@ function connect(){
     state.ok=false; state.pending.forEach(p=>p.rej(new Error('desconectado'))); state.pending.clear();
     const why=ev.code===4009?'Senha incorreta':ev.code===1006?appName()+' não encontrado (WebSocket ligado?)':'Desconectado ('+ev.code+')';
     setStatus('off',why); log(why,'bad'); renderScenes();
-    if($('auto').checked && ev.code!==4009) state.retry=setTimeout(connect,3000);
+    if($('auto').checked && ev.code!==4009 && !onConnFail()) state.retry=setTimeout(connect,3000);
   };
 }
 /* ================= Streamlabs Desktop (API de controle remoto, JSON-RPC via SockJS) ================= */
@@ -273,7 +275,7 @@ function connectSL(){
     try{
       await slCall('TcpServerService','auth',$('pass').value.trim());
     }catch(e){ authFail=true; setStatus('off','Token do Streamlabs incorreto'); log('Token incorreto: '+e.message,'bad'); ws.close(); return; }
-    state.ok=true; setStatus('on','Conectado ao Streamlabs Desktop'); log('Conectado ao Streamlabs.','ok');
+    state.ok=true; state.fails=0; setStatus('on','Conectado ao Streamlabs Desktop'); log('Conectado ao Streamlabs.','ok');
     for(const [r,m] of [['ScenesService','sceneSwitched'],['ScenesService','sceneAdded'],['ScenesService','sceneRemoved'],
                         ['StreamingService','streamingStatusChange'],['StreamingService','recordingStatusChange']])
       slCall(r,m).catch(()=>{});
@@ -291,7 +293,7 @@ function connectSL(){
     state.ok=false; clearInterval(state.poll); state.pending.forEach(p=>p.rej(new Error('desconectado'))); state.pending.clear();
     if(!authFail){ const why='Streamlabs não encontrado (aberto? controle remoto ligado?)'; setStatus('off',why); log(why,'bad'); }
     renderScenes();
-    if($('auto').checked && !authFail) state.retry=setTimeout(connect,3000);
+    if($('auto').checked && !authFail && !onConnFail()) state.retry=setTimeout(connect,3000);
   };
 }
 function slCall(resource,method,...args){
@@ -443,9 +445,13 @@ function renderScenes(){
          <li>Marque <i>Ativar servidor WebSocket</i> (porta <code>4455</code>).</li>
          <li>Clique em <i>Mostrar informações de conexão</i>, copie a <b style="display:inline">senha</b> e cole no topo daqui.</li>
          <li>Clique em <b style="display:inline">Conectar</b>. Cada cena vira um botão aqui.</li>`;
-    const phoneTip=isPhone?`<li>No celular: deixe o celular no <b style="display:inline">mesmo Wi‑Fi do PC</b> e coloque o IP do PC no topo
+    const phoneTip=hasBridge
+      ? `<li>No celular: deixe o celular no <b style="display:inline">mesmo Wi‑Fi do PC</b>. O app acha o PC sozinho
+         (ou toque em <b style="display:inline">Procurar PC</b>). Se o Windows perguntar, libere o programa no firewall.</li>`
+      : isPhone?`<li>No celular: deixe o celular no <b style="display:inline">mesmo Wi‑Fi do PC</b> e coloque o IP do PC no topo
       (no PC, abra o Prompt de Comando e digite <code>ipconfig</code>: é o “Endereço IPv4”). Se o Windows perguntar, libere o programa no firewall.</li>`:'';
-    $('scenes').innerHTML=`<div class="setup"><b>Conectar ao ${sl?'Streamlabs Desktop':se?'StreamElements (SE.Live)':'OBS Studio'}</b><ol>${steps}${phoneTip}</ol></div>`+
+    const scanBox=state.scanMsg?`<div class="setup" id="scanBox">${state.scanMsg}</div>`:'';
+    $('scenes').innerHTML=scanBox+`<div class="setup"><b>Conectar ao ${sl?'Streamlabs Desktop':se?'StreamElements (SE.Live)':'OBS Studio'}</b><ol>${steps}${phoneTip}</ol></div>`+
       [1,2,3,4].map(n=>`<div class="key ghost"><small>Tecla ${n}</small><span class="ico">${I.scene}</span><span>Tela ${n}</span></div>`).join('');
     return;
   }
@@ -599,8 +605,63 @@ function syncTarget(){
 $('target').onchange=()=>{ syncTarget(); save(); if(state.ok&&state.mode!==(isSL()?'sl':'obs'))connect(); else if(!state.ok)renderScenes(); };
 syncTarget();
 
+/* ================= Achar o PC sozinho (só no app Android) =================
+   O app procura na rede Wi‑Fi um PC com a porta do OBS (4455) ou do Streamlabs (59650) aberta. */
+const PORT_APP={4455:'obs',59650:'sl'};
+function setScanMsg(html){ state.scanMsg=html; if(!state.ok)renderScenes(); }
+function findPC(auto){
+  if(!hasBridge||state.scanning)return;
+  state.scanning=true; clearTimeout(state.retry); $('btnFind').disabled=true;
+  setStatus('wait','Procurando o PC na rede…'); log('Procurando o PC com o OBS/Streamlabs na rede Wi‑Fi…');
+  setScanMsg('<b>Procurando o PC na rede Wi‑Fi…</b><div class="hint" id="scanPct">0%</div>');
+  try{ window.DeckBridge.scan('4455,59650'); }catch(e){ window.onPcScan(null); }
+}
+window.onPcScanProgress=(d,t)=>{ const el=$('scanPct'); if(el)el.textContent=Math.round(d/t*100)+'%'; };
+window.onPcScan=list=>{
+  state.scanning=false; $('btnFind').disabled=false;
+  if(list===null){ setStatus('off','Celular fora do Wi‑Fi');
+    setScanMsg('<b>O celular não está no Wi‑Fi.</b><div class="hint">Conecte no mesmo Wi‑Fi do PC e toque em Procurar PC.</div>'); return; }
+  // agrupa por PC: {ip, apps:['obs','sl']}
+  const pcs={}; list.forEach(f=>{ (pcs[f.ip]=pcs[f.ip]||[]).push(PORT_APP[f.port]); });
+  const ips=Object.keys(pcs);
+  if(!ips.length){ setStatus('off','PC não encontrado');
+    log('Nenhum PC com OBS ou Streamlabs encontrado na rede.','warn');
+    setScanMsg(`<b>Não achei o PC.</b><ol>
+      <li>O OBS (com o WebSocket ligado) ou o Streamlabs (com o Controle remoto ligado) está aberto?</li>
+      <li>O celular está no mesmo Wi‑Fi do PC?</li>
+      <li>O firewall do Windows pode estar bloqueando: libere o OBS/Streamlabs em “Redes privadas”.</li></ol>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="findPC()">Procurar de novo</button></div>`); return; }
+  if(ips.length===1) return usePC(ips[0],pcs[ips[0]]);
+  log(ips.length+' PCs encontrados. Escolha um.','ok'); setStatus('off','Escolha o PC');
+  setScanMsg('<b>Achei mais de um PC. Qual é o seu?</b><div class="row" style="margin-top:8px">'+
+    ips.map(ip=>`<button onclick='usePC(${JSON.stringify(ip)},${JSON.stringify(pcs[ip])})'>${esc(ip)} · ${pcs[ip].map(a=>a==='sl'?'Streamlabs':'OBS').join(' + ')}</button>`).join('')+'</div>');
+};
+function usePC(ip,apps){
+  $('host').value=ip;
+  // escolhe o programa que está aberto nesse PC (mantém a escolha se ela já bate)
+  const want=isSL()?'sl':'obs';
+  if(!apps.includes(want)){ $('target').value=apps.includes('sl')?'sl':'obs'; }
+  syncTarget(); save(); state.fails=0;
+  const name=isSL()?'Streamlabs':appName();
+  log(`PC encontrado: ${ip} (${name}).`,'ok'); setScanMsg('');
+  if(!$('pass').value.trim()){
+    setStatus('off',`PC achado: ${ip}. Falta a ${isSL()?'token':'senha'}`);
+    setScanMsg(`<b>Achei o seu PC: ${esc(ip)} (${name}).</b><div class="hint">Agora cole a ${isSL()?'Token da API do Streamlabs':'senha do WebSocket do OBS'} no topo e toque em Conectar.</div>`);
+    $('pass').focus(); return;
+  }
+  connect();
+}
+/* se o IP salvo parar de responder (o PC pode ter trocado de IP), procura de novo */
+function onConnFail(){
+  state.fails=(state.fails||0)+1;
+  if(hasBridge&&state.fails===2&&!state.scanning){ log('O PC não respondeu no IP salvo. Procurando de novo…','warn'); findPC(true); return true; }
+  return false;
+}
+if(hasBridge){ $('btnFind').style.display=''; $('btnFind').onclick=()=>findPC(); }
+
 renderScenes(); renderFilters(); renderOutputs();
 if($('auto').checked && saved.host) connect();
+else if(hasBridge && !saved.host) findPC(true);
 </script>
 </body>
 </html>
